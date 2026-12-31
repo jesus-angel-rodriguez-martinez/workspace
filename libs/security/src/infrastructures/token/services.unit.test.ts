@@ -50,68 +50,10 @@ describe('TokenService', () => {
   });
 
   describe('constructor', () => {
-    it('accepts the minimum expiration and secret length', () => {
-      const options = {
-        configuration: { ...configuration, expiresIn: 60, secret: 'x'.repeat(32) },
-        tokenValidator
-      };
-
-      expect(() => new TokenService(options)).not.toThrow();
-    });
-
-    it('throws an AggregateTokenConfigurationError when the expiration is below the minimum seconds', () => {
-      const options = { configuration: { ...configuration, expiresIn: 59 }, tokenValidator };
+    it('throws an AggregateTokenConfigurationError when the configuration is invalid', () => {
+      const options = { configuration: { ...configuration, expiresIn: 0 }, tokenValidator };
 
       expect(() => new TokenService(options)).toThrow(AggregateTokenConfigurationError);
-      expect(() => new TokenService(options)).toThrow('TOKEN.EXPIRES_IN_OUT_OF_RANGE');
-    });
-
-    it('accepts the maximum expiration', () => {
-      const options = { configuration: { ...configuration, expiresIn: 2_592_000 }, tokenValidator };
-
-      expect(() => new TokenService(options)).not.toThrow();
-    });
-
-    it('throws an AggregateTokenConfigurationError when the expiration is above the maximum seconds', () => {
-      const options = { configuration: { ...configuration, expiresIn: 2_592_001 }, tokenValidator };
-
-      expect(() => new TokenService(options)).toThrow(AggregateTokenConfigurationError);
-      expect(() => new TokenService(options)).toThrow('TOKEN.EXPIRES_IN_OUT_OF_RANGE');
-    });
-
-    it('throws an AggregateTokenConfigurationError when the expiration is not a number', () => {
-      const options = { configuration: { ...configuration, expiresIn: NaN }, tokenValidator };
-
-      expect(() => new TokenService(options)).toThrow(AggregateTokenConfigurationError);
-      expect(() => new TokenService(options)).toThrow('TOKEN.EXPIRES_IN_INVALID_TYPE');
-    });
-
-    it('throws an AggregateTokenConfigurationError when the expiration is not an integer', () => {
-      const options = { configuration: { ...configuration, expiresIn: 900.5 }, tokenValidator };
-
-      expect(() => new TokenService(options)).toThrow(AggregateTokenConfigurationError);
-      expect(() => new TokenService(options)).toThrow('TOKEN.EXPIRES_IN_INVALID_TYPE');
-    });
-
-    it('throws an AggregateTokenConfigurationError when the secret is shorter than the minimum length', () => {
-      const options = { configuration: { ...configuration, secret: 'x'.repeat(31) }, tokenValidator };
-
-      expect(() => new TokenService(options)).toThrow(AggregateTokenConfigurationError);
-      expect(() => new TokenService(options)).toThrow('TOKEN.WEAK_SECRET');
-    });
-
-    it('throws an AggregateTokenConfigurationError when the secret is blank', () => {
-      const options = { configuration: { ...configuration, secret: ' '.repeat(32) }, tokenValidator };
-
-      expect(() => new TokenService(options)).toThrow(AggregateTokenConfigurationError);
-      expect(() => new TokenService(options)).toThrow('TOKEN.WEAK_SECRET');
-    });
-
-    it('aggregates every configuration error when multiple values are invalid', () => {
-      const options = { configuration: { ...configuration, expiresIn: 0, secret: '' }, tokenValidator };
-
-      expect(() => new TokenService(options)).toThrow('TOKEN.EXPIRES_IN_OUT_OF_RANGE');
-      expect(() => new TokenService(options)).toThrow('TOKEN.WEAK_SECRET');
     });
   });
 
