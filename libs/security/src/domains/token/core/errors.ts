@@ -18,17 +18,82 @@ export class AggregateTokenConfigurationError extends AggregateKernelError {
 }
 
 /**
- * Error thrown when the configured token lifetime is below its minimum seconds.
+ * Error thrown when the type of an authentication token differs from the configured one.
  */
-export class InvalidTokenExpiresInError extends KernelError {
-  public readonly code = 'TOKEN.INVALID_EXPIRES_IN';
-  public readonly title = 'Invalid token expiration';
+export class InvalidTokenTypeError extends KernelError {
+  public readonly code = 'TOKEN.INVALID_TYPE';
+  public readonly title = 'Invalid token type';
+
+  /**
+   * @param type - The expected purpose of the token.
+   * @param options - Optional error configuration options.
+   */
+  public constructor(type: TokenType, options: IKernelErrorOptions = {}) {
+    super(`The token type must be '${type}'.`, options);
+  }
+}
+
+/**
+ * Error thrown when an authentication token has no expiration.
+ */
+export class MissingTokenExpirationError extends KernelError {
+  public readonly code = 'TOKEN.MISSING_EXPIRATION';
+  public readonly title = 'Missing token expiration';
 
   /**
    * @param options - Optional error configuration options.
    */
   public constructor(options: IKernelErrorOptions = {}) {
-    super(`The token expiration must be at least '${TOKEN_RULES.expiresIn.MIN_SECONDS}' seconds.`, options);
+    super('The token expiration is missing.', options);
+  }
+}
+
+/**
+ * Error thrown when an authentication token has no subject.
+ */
+export class MissingTokenSubjectError extends KernelError {
+  public readonly code = 'TOKEN.MISSING_SUBJECT';
+  public readonly title = 'Missing token subject';
+
+  /**
+   * @param options - Optional error configuration options.
+   */
+  public constructor(options: IKernelErrorOptions = {}) {
+    super('The token subject is missing.', options);
+  }
+}
+
+/**
+ * Error thrown when the configured token lifetime is not an integer.
+ */
+export class TokenExpiresInInvalidTypeError extends KernelError {
+  public readonly code = 'TOKEN.EXPIRES_IN_INVALID_TYPE';
+  public readonly title = 'Invalid token expiration type';
+
+  /**
+   * @param options - Optional error configuration options.
+   */
+  public constructor(options: IKernelErrorOptions = {}) {
+    super('The token expiration must be an integer.', options);
+  }
+}
+
+/**
+ * Error thrown when the configured token lifetime is outside its allowed range.
+ */
+export class TokenExpiresInOutOfRangeError extends KernelError {
+  public readonly code = 'TOKEN.EXPIRES_IN_OUT_OF_RANGE';
+  public readonly title = 'Invalid token expiration';
+
+  /**
+   * @param expiresIn - The configured token lifetime in seconds.
+   * @param options - Optional error configuration options.
+   */
+  public constructor(expiresIn: number, options: IKernelErrorOptions = {}) {
+    super(
+      `The configured token expiration in seconds is '${expiresIn}', but it must be between '${TOKEN_RULES.expiresIn.MIN_SECONDS}' and '${TOKEN_RULES.expiresIn.MAX_SECONDS}'.`,
+      options
+    );
   }
 }
 

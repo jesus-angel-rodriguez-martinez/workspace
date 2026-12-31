@@ -27,15 +27,19 @@ export abstract class AbstractCryptographyService {
    * Generates a cryptographically secure random salt using the configured salt length.
    *
    * @returns A promise that resolves to a securely generated salt value.
+   *
+   * @throws {CryptographySaltGenerationError} When the salt cannot be generated.
    */
   public abstract generateSalt(): Promise<Buffer>;
   /**
-   * Derives a cryptographic hash from the provided password and salt.
+   * Derives a cryptographic hash from the normalized password and the salt.
    *
    * @param password - The plain-text password to hash.
    * @param salt - The cryptographic salt used in the hashing process.
    *
    * @returns A promise that resolves to the derived password hash.
+   *
+   * @throws {CryptographyHashingError} When the password cannot be hashed.
    */
   public abstract hashPassword(password: string, salt: Buffer): Promise<Buffer>;
   /**
@@ -61,11 +65,11 @@ export abstract class AbstractCryptographyValidator {
   protected constructor() {}
 
   /**
-   * Validates that the configuration meets the minimum security requirements.
+   * Validates that the configuration meets all requirements.
    *
    * @param configuration - Cryptography configuration options to validate.
    *
-   * @throws {AggregateCryptographyConfigurationError} When the configuration does not meet the minimum security requirements.
+   * @throws {AggregateCryptographyConfigurationError} When one or more configuration values fail validation.
    */
   public abstract validate(configuration: ICryptographyServiceConfiguration): void;
 }

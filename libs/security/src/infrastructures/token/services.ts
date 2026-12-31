@@ -3,13 +3,17 @@ import {
   AbstractTokenService,
   type DecodedToken,
   type EncodedToken,
+  InvalidTokenTypeError,
   type ITokenServiceOptions,
+  MissingTokenExpirationError,
+  MissingTokenSubjectError,
   TokenExpiryError,
   TokenIssuanceError,
   TokenValidationError
 } from '@domains/token';
+import { KernelError } from '@libs/kernel';
 
-const { TokenExpiredError, sign, verify } = jsonwebtoken;
+const { sign, TokenExpiredError, verify } = jsonwebtoken;
 
 export class TokenService extends AbstractTokenService {
   public constructor(options: ITokenServiceOptions) {
@@ -47,18 +51,33 @@ export class TokenService extends AbstractTokenService {
         algorithms: [algorithm]
       }) as DecodedToken;
 
-      if (decodedToken.type !== type) {
-        throw new TokenValidationError(type);
-      }
+      this.validateClaims(decodedToken);
+
       return decodedToken;
     } catch (error) {
-      if (error instanceof TokenValidationError) {
+      if (error instanceof KernelError) {
         throw error;
       }
       if (error instanceof TokenExpiredError) {
         throw new TokenExpiryError(type, { cause: error });
       }
       throw new TokenValidationError(type, { cause: error });
+    }
+  }
+
+  protected validateClaims(decodedToken: DecodedToken): void {
+    const { exp, sub, type } = decodedToken;
+
+    if (!exp) {
+      throw new MissingTokenExpirationError();
+    }
+    if (!sub) {
+      throw new MissingTokenSubjectError();
+    }
+
+    const expectedType = this.configuration.type;
+    if (type !== expectedType) {
+      throw new InvalidTokenTypeError(expectedType);
     }
   }
 }

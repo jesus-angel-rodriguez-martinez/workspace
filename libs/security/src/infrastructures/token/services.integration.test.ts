@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { type ITokenServiceConfiguration, TokenExpiryError, TokenValidationError } from '@domains/token';
+import {
+  InvalidTokenTypeError,
+  type ITokenServiceConfiguration,
+  TokenExpiryError,
+  TokenValidationError
+} from '@domains/token';
 import { TokenService, TokenValidator } from '@infrastructures/token';
 
 describe('TokenService', () => {
@@ -43,7 +48,7 @@ describe('TokenService', () => {
       expect(decodedToken.exp - decodedToken.iat).toBe(configuration.expiresIn);
     });
 
-    it('throws a TokenValidationError when the token type differs, even when signed with the same secret', () => {
+    it('throws an InvalidTokenTypeError when the token type differs, even when signed with the same secret', () => {
       const refreshTokenService = new TokenService({
         configuration: { ...configuration, type: 'refresh' },
         tokenValidator
@@ -51,7 +56,7 @@ describe('TokenService', () => {
 
       const refreshToken = refreshTokenService.issueToken(userId);
 
-      expect(() => tokenService.verifyToken(refreshToken)).toThrow(TokenValidationError);
+      expect(() => tokenService.verifyToken(refreshToken)).toThrow(InvalidTokenTypeError);
     });
 
     it('throws a TokenValidationError when the token was signed with a different secret', () => {

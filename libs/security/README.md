@@ -14,7 +14,7 @@ rush add -p @libs/security
 
 ### Cryptography
 
-`CryptographyService` handles salt generation, password hashing via PBKDF2, and constant-time password verification. Its configuration is validated on construction by the injected `CryptographyValidator`:
+`CryptographyService` handles salt generation, password hashing via PBKDF2, and constant-time password verification. Passwords are normalized to Unicode NFC before hashing, so equivalent inputs from different devices match. Its configuration is validated on construction by the injected `CryptographyValidator`:
 
 ```ts
 import { CryptographyService, CryptographyValidator } from '@libs/security';
@@ -54,7 +54,7 @@ const accessTokenService = new TokenService({
   configuration: {
     algorithm: 'HS256',
     expiresIn: 15 * 60,
-    secret: 'ACCESS_SECRET',
+    secret: 'fake-access-secret-replace-with-a-random-value',
     type: 'access'
   },
   tokenValidator
@@ -76,7 +76,7 @@ const refreshTokenService = new TokenService({
   configuration: {
     algorithm: 'HS256',
     expiresIn: 7 * 24 * 60 * 60,
-    secret: 'REFRESH_SECRET',
+    secret: 'fake-refresh-secret-replace-with-a-random-value',
     type: 'refresh'
   },
   tokenValidator
@@ -99,15 +99,23 @@ const { exp, iat, sub, type } = refreshTokenService.verifyToken(refreshToken);
 ### Errors
 
 - `AggregateCryptographyConfigurationError`: Thrown when constructing a `CryptographyService` with one or more configuration values that do not meet their security requirement. Its message lists each underlying error (`code` and `detail`).
-- `AggregateTokenConfigurationError`: Thrown when constructing a `TokenService` with one or more configuration values below their minimum security requirement. Its message lists each underlying error (`code` and `detail`).
-- `InvalidCryptographyKeyLengthError`: Thrown when the configured key length differs from the output length of the digest.
-- `InvalidTokenExpiresInError`: Thrown when the configured token `expiresIn` is below its minimum seconds.
+- `AggregateTokenConfigurationError`: Thrown when constructing a `TokenService` with one or more configuration values that do not meet their security requirement. Its message lists each underlying error (`code` and `detail`).
+- `CryptographyHashingError`: Thrown when a password cannot be hashed.
+- `CryptographyIterationsInvalidTypeError`: Reported inside `AggregateCryptographyConfigurationError` when the configured number of iterations is not an integer.
+- `CryptographyIterationsOutOfRangeError`: Reported inside `AggregateCryptographyConfigurationError` when the configured number of iterations is outside its allowed range.
+- `CryptographySaltGenerationError`: Thrown when a salt cannot be generated.
+- `CryptographySaltLengthInvalidTypeError`: Reported inside `AggregateCryptographyConfigurationError` when the configured salt length is not an integer.
+- `CryptographySaltLengthOutOfRangeError`: Reported inside `AggregateCryptographyConfigurationError` when the configured salt length is outside its allowed range.
+- `InvalidCryptographyKeyLengthError`: Reported inside `AggregateCryptographyConfigurationError` when the configured key length differs from the output length of the digest.
+- `InvalidTokenTypeError`: Thrown when verifying a token whose `type` differs from the configured one. Its detail names the configured token `type`.
+- `MissingTokenExpirationError`: Thrown when verifying a token that has no expiration.
+- `MissingTokenSubjectError`: Thrown when verifying a token that has no subject.
+- `TokenExpiresInInvalidTypeError`: Reported inside `AggregateTokenConfigurationError` when the configured token `expiresIn` is not an integer.
+- `TokenExpiresInOutOfRangeError`: Reported inside `AggregateTokenConfigurationError` when the configured token `expiresIn` is outside its allowed range.
 - `TokenExpiryError`: Thrown when verifying a token that has expired. Its detail names the token `type`.
 - `TokenIssuanceError`: Thrown when a token cannot be issued.
-- `TokenValidationError`: Thrown when verifying a token whose signature or format is invalid, or whose `type` differs from the configured one. Its detail names the configured token `type`.
-- `WeakCryptographyIterationsError`: Thrown when the configured number of iterations is below its minimum security requirement.
-- `WeakCryptographySaltLengthError`: Thrown when the configured salt length is below its minimum security requirement.
-- `WeakTokenSecretError`: Thrown when the configured token secret is below its minimum security requirement.
+- `TokenValidationError`: Thrown when verifying a token whose signature or format is invalid. Its detail names the configured token `type`.
+- `WeakTokenSecretError`: Reported inside `AggregateTokenConfigurationError` when the configured token secret, ignoring surrounding whitespace, is below its minimum security requirement.
 
 Use the `TokenError` union to type an `ApiErrorMappings` table for the token errors.
 

@@ -77,5 +77,24 @@ describe('CryptographyService', () => {
       const isValid = await cryptographyService.verifyPassword(wrongPassword, salt, hash);
       expect(isValid).toBe(false);
     });
+
+    it('returns true when the password uses a different Unicode normalization form', async () => {
+      const accentedPassword = 'fake-contraseña';
+
+      const salt = await cryptographyService.generateSalt();
+      const hash = await cryptographyService.hashPassword(accentedPassword.normalize('NFC'), salt);
+
+      const isValid = await cryptographyService.verifyPassword(accentedPassword.normalize('NFD'), salt, hash);
+      expect(isValid).toBe(true);
+    });
+
+    it('returns false when the stored hash is truncated', async () => {
+      const salt = await cryptographyService.generateSalt();
+      const hash = await cryptographyService.hashPassword(password, salt);
+      const truncatedHash = hash.subarray(0, -1);
+
+      const isValid = await cryptographyService.verifyPassword(password, salt, truncatedHash);
+      expect(isValid).toBe(false);
+    });
   });
 });

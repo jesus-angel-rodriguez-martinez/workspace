@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import {
   AggregateTokenConfigurationError,
+  InvalidTokenTypeError,
   type ITokenServiceConfiguration,
+  MissingTokenExpirationError,
+  MissingTokenSubjectError,
   TokenExpiryError,
   TokenIssuanceError,
   TokenValidationError
@@ -38,8 +41,8 @@ describe('TokenService', () => {
   let tokenService: InstanceType<typeof TokenService>;
 
   beforeEach(() => {
-    jest.clearAllMocks();
     tokenService = new TokenService({ configuration, tokenValidator });
+    jest.clearAllMocks();
   });
 
   afterEach(() => {
@@ -47,16 +50,68 @@ describe('TokenService', () => {
   });
 
   describe('constructor', () => {
-    it('throws when the expiration is below the minimum seconds', () => {
-      const options = { configuration: { ...configuration, expiresIn: 0 }, tokenValidator };
+    it('accepts the minimum expiration and secret length', () => {
+      const options = {
+        configuration: { ...configuration, expiresIn: 60, secret: 'x'.repeat(32) },
+        tokenValidator
+      };
 
-      expect(() => new TokenService(options)).toThrow(AggregateTokenConfigurationError);
+      expect(() => new TokenService(options)).not.toThrow();
     });
 
-    it('throws when the secret is shorter than the minimum length', () => {
-      const options = { configuration: { ...configuration, secret: 'fake-short-secret' }, tokenValidator };
+    it('throws an AggregateTokenConfigurationError when the expiration is below the minimum seconds', () => {
+      const options = { configuration: { ...configuration, expiresIn: 59 }, tokenValidator };
 
       expect(() => new TokenService(options)).toThrow(AggregateTokenConfigurationError);
+      expect(() => new TokenService(options)).toThrow('TOKEN.EXPIRES_IN_OUT_OF_RANGE');
+    });
+
+    it('accepts the maximum expiration', () => {
+      const options = { configuration: { ...configuration, expiresIn: 2_592_000 }, tokenValidator };
+
+      expect(() => new TokenService(options)).not.toThrow();
+    });
+
+    it('throws an AggregateTokenConfigurationError when the expiration is above the maximum seconds', () => {
+      const options = { configuration: { ...configuration, expiresIn: 2_592_001 }, tokenValidator };
+
+      expect(() => new TokenService(options)).toThrow(AggregateTokenConfigurationError);
+      expect(() => new TokenService(options)).toThrow('TOKEN.EXPIRES_IN_OUT_OF_RANGE');
+    });
+
+    it('throws an AggregateTokenConfigurationError when the expiration is not a number', () => {
+      const options = { configuration: { ...configuration, expiresIn: NaN }, tokenValidator };
+
+      expect(() => new TokenService(options)).toThrow(AggregateTokenConfigurationError);
+      expect(() => new TokenService(options)).toThrow('TOKEN.EXPIRES_IN_INVALID_TYPE');
+    });
+
+    it('throws an AggregateTokenConfigurationError when the expiration is not an integer', () => {
+      const options = { configuration: { ...configuration, expiresIn: 900.5 }, tokenValidator };
+
+      expect(() => new TokenService(options)).toThrow(AggregateTokenConfigurationError);
+      expect(() => new TokenService(options)).toThrow('TOKEN.EXPIRES_IN_INVALID_TYPE');
+    });
+
+    it('throws an AggregateTokenConfigurationError when the secret is shorter than the minimum length', () => {
+      const options = { configuration: { ...configuration, secret: 'x'.repeat(31) }, tokenValidator };
+
+      expect(() => new TokenService(options)).toThrow(AggregateTokenConfigurationError);
+      expect(() => new TokenService(options)).toThrow('TOKEN.WEAK_SECRET');
+    });
+
+    it('throws an AggregateTokenConfigurationError when the secret is blank', () => {
+      const options = { configuration: { ...configuration, secret: ' '.repeat(32) }, tokenValidator };
+
+      expect(() => new TokenService(options)).toThrow(AggregateTokenConfigurationError);
+      expect(() => new TokenService(options)).toThrow('TOKEN.WEAK_SECRET');
+    });
+
+    it('aggregates every configuration error when multiple values are invalid', () => {
+      const options = { configuration: { ...configuration, expiresIn: 0, secret: '' }, tokenValidator };
+
+      expect(() => new TokenService(options)).toThrow('TOKEN.EXPIRES_IN_OUT_OF_RANGE');
+      expect(() => new TokenService(options)).toThrow('TOKEN.WEAK_SECRET');
     });
   });
 
@@ -143,7 +198,7 @@ describe('TokenService', () => {
       expect(() => tokenService.verifyToken(token)).toThrow(`The '${configuration.type}' token is invalid.`);
     });
 
-    it('throws a TokenValidationError when the token type differs from the configured type', () => {
+    it('throws an InvalidTokenTypeError when the token type differs from the configured type', () => {
       verifyMock.mockImplementationOnce(() => ({
         exp: 1_700_003_600,
         iat: 1_700_000_000,
@@ -151,17 +206,48 @@ describe('TokenService', () => {
         type: 'refresh'
       }));
 
-      expect(() => tokenService.verifyToken(token)).toThrow(TokenValidationError);
+      expect(() => tokenService.verifyToken(token)).toThrow(InvalidTokenTypeError);
     });
 
-    it('throws a TokenValidationError when the token has no type', () => {
+    it('throws an InvalidTokenTypeError when the token has no type', () => {
       verifyMock.mockImplementationOnce(() => ({
         exp: 1_700_003_600,
         iat: 1_700_000_000,
         sub: userId
       }));
 
-      expect(() => tokenService.verifyToken(token)).toThrow(TokenValidationError);
+      expect(() => tokenService.verifyToken(token)).toThrow(InvalidTokenTypeError);
+    });
+
+    it('throws a MissingTokenExpirationError when the token has no expiration', () => {
+      verifyMock.mockImplementationOnce(() => ({
+        iat: 1_700_000_000,
+        sub: userId,
+        type: configuration.type
+      }));
+
+      expect(() => tokenService.verifyToken(token)).toThrow(MissingTokenExpirationError);
+    });
+
+    it('throws a MissingTokenSubjectError when the token has no subject', () => {
+      verifyMock.mockImplementationOnce(() => ({
+        exp: 1_700_003_600,
+        iat: 1_700_000_000,
+        type: configuration.type
+      }));
+
+      expect(() => tokenService.verifyToken(token)).toThrow(MissingTokenSubjectError);
+    });
+
+    it('throws a MissingTokenSubjectError when the token has an empty subject', () => {
+      verifyMock.mockImplementationOnce(() => ({
+        exp: 1_700_003_600,
+        iat: 1_700_000_000,
+        sub: '',
+        type: configuration.type
+      }));
+
+      expect(() => tokenService.verifyToken(token)).toThrow(MissingTokenSubjectError);
     });
   });
 });

@@ -32,7 +32,7 @@ export abstract class AbstractTokenService {
    *
    * @returns The signed encoded token.
    *
-   * @throws {TokenIssuanceError} When the token cannot be signed.
+   * @throws {TokenIssuanceError} When the token cannot be issued.
    */
   public abstract issueToken(userId: string): EncodedToken;
   /**
@@ -43,9 +43,19 @@ export abstract class AbstractTokenService {
    * @returns The decoded token when the encoded token is valid.
    *
    * @throws {TokenExpiryError} When the token has expired.
-   * @throws {TokenValidationError} When the token is invalid or its type does not match the configured type.
+   * @throws {TokenValidationError} When the token is invalid.
    */
   public abstract verifyToken(token: EncodedToken): DecodedToken;
+  /**
+   * Validates that the claims of a decoded token meet all requirements.
+   *
+   * @param decodedToken - The decoded token whose claims will be validated.
+   *
+   * @throws {InvalidTokenTypeError} When the token type differs from the configured type.
+   * @throws {MissingTokenExpirationError} When the token has no expiration.
+   * @throws {MissingTokenSubjectError} When the token has no subject.
+   */
+  protected abstract validateClaims(decodedToken: DecodedToken): void;
 }
 
 /**
@@ -58,11 +68,11 @@ export abstract class AbstractTokenValidator {
   protected constructor() {}
 
   /**
-   * Validates that the configuration meets the minimum security requirements.
+   * Validates that the configuration meets all requirements.
    *
    * @param configuration - Token configuration options to validate.
    *
-   * @throws {AggregateTokenConfigurationError} When the configuration does not meet the minimum security requirements.
+   * @throws {AggregateTokenConfigurationError} When one or more configuration values fail validation.
    */
   public abstract validate(configuration: ITokenServiceConfiguration): void;
 }

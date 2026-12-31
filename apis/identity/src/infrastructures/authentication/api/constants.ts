@@ -14,10 +14,14 @@ export const AUTHENTICATION_API_ERROR_MAPPINGS: ApiErrorMappings<AuthenticationE
  * Describes how each token domain error is exposed by the API.
  */
 export const TOKEN_API_ERROR_MAPPINGS: ApiErrorMappings<TokenError> = {
+  'TOKEN.EXPIRES_IN_INVALID_TYPE': null,
+  'TOKEN.EXPIRES_IN_OUT_OF_RANGE': null,
   'TOKEN.EXPIRY': { status: `${STATUS_CODE.UNAUTHORIZED}` },
   'TOKEN.INVALID_CONFIGURATION': null,
-  'TOKEN.INVALID_EXPIRES_IN': null,
+  'TOKEN.INVALID_TYPE': { status: `${STATUS_CODE.UNAUTHORIZED}` },
   'TOKEN.ISSUANCE': null,
+  'TOKEN.MISSING_EXPIRATION': null,
+  'TOKEN.MISSING_SUBJECT': null,
   'TOKEN.VALIDATION': { status: `${STATUS_CODE.UNAUTHORIZED}` },
   'TOKEN.WEAK_SECRET': null
 };

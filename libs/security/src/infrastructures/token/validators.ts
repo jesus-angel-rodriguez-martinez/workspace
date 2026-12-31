@@ -1,9 +1,10 @@
 import {
   AbstractTokenValidator,
   AggregateTokenConfigurationError,
-  InvalidTokenExpiresInError,
   type ITokenServiceConfiguration,
   TOKEN_RULES,
+  TokenExpiresInInvalidTypeError,
+  TokenExpiresInOutOfRangeError,
   WeakTokenSecretError
 } from '@domains/token';
 import { type IKernelError } from '@libs/kernel';
@@ -18,10 +19,15 @@ export class TokenValidator extends AbstractTokenValidator {
 
     const errors: IKernelError[] = [];
 
-    if (expiresIn < TOKEN_RULES.expiresIn.MIN_SECONDS) {
-      errors.push(new InvalidTokenExpiresInError());
+    if (!Number.isInteger(expiresIn)) {
+      errors.push(new TokenExpiresInInvalidTypeError());
+    } else if (
+      expiresIn < TOKEN_RULES.expiresIn.MIN_SECONDS ||
+      expiresIn > TOKEN_RULES.expiresIn.MAX_SECONDS
+    ) {
+      errors.push(new TokenExpiresInOutOfRangeError(expiresIn));
     }
-    if (secret.length < TOKEN_RULES.secret.MIN_LENGTH) {
+    if (secret.trim().length < TOKEN_RULES.secret.MIN_LENGTH) {
       errors.push(new WeakTokenSecretError());
     }
 
