@@ -24,6 +24,7 @@ Every library follows the same layout under `src/`:
     - `services.integration.test.ts` / `services.unit.test.ts` — tests, next to the code they cover.
     - `types.ts` — implementation-only types.
     - `validators.ts` — concrete validators.
+    - `validators.unit.test.ts` — tests, next to the code they cover.
   - `index.ts` — re-exports every infrastructure.
 - `index.ts` — the package entry point, re-exporting domains and infrastructures; consumers import it as `@libs/<lib>`.
 
