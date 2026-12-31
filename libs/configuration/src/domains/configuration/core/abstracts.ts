@@ -55,7 +55,7 @@ export abstract class AbstractConfigurationService<C extends Configuration> {
    *
    * @returns An object containing all configuration entries with correctly parsed types.
    *
-   * @throws {AggregateConfigurationError} When one or more values fail validation.
+   * @throws {AggregateConfigurationError} When one or more configuration values fail validation.
    */
   protected abstract parseAll(configuration: C): ResolvedConfiguration<C>;
 }

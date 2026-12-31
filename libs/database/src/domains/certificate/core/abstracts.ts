@@ -57,11 +57,11 @@ export abstract class AbstractCertificateValidator {
   }
 
   /**
-   * Validates that the certificate file name is valid and that the file exists.
+   * Validates that the configuration meets all requirements.
    *
    * @param configuration - Certificate configuration options to validate.
    *
-   * @throws {AggregateCertificateConfigurationError} When the file name is invalid or the file does not exist.
+   * @throws {AggregateCertificateConfigurationError} When one or more configuration values fail validation.
    */
   public abstract validate(configuration: ICertificateServiceConfiguration): void;
 }

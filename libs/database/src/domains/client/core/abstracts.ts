@@ -66,11 +66,11 @@ export abstract class AbstractClientValidator {
   protected constructor() {}
 
   /**
-   * Validates that the configuration provides every required connection value.
+   * Validates that the configuration meets all requirements.
    *
    * @param configuration - Client configuration options to validate.
    *
-   * @throws {AggregateClientConfigurationError} When one or more required connection values are missing.
+   * @throws {AggregateClientConfigurationError} When one or more configuration values fail validation.
    */
   public abstract validate(configuration: IClientServiceConfiguration): void;
 }
