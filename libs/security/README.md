@@ -43,6 +43,12 @@ const areCredentialsValid = await cryptographyService.verifyPassword(password, s
 Each instance issues and accepts a single token `type` (`access` or `refresh`).
 Its configuration is validated on construction by the injected `TokenValidator`.
 
+Use a different random `secret` for each token type. To generate one, run:
+
+```bash
+openssl rand -base64 48
+```
+
 #### Access token
 
 ```ts
@@ -95,6 +101,8 @@ const { exp, iat, sub, type } = refreshTokenService.verifyToken(refreshToken);
 2. The client sends the access token on every request. If it leaks, the damage window is its short lifetime.
 3. When the access token expires, the client sends the refresh token — and only the refresh token — to the refresh endpoint, which verifies it and issues a new access token.
 4. When the refresh token expires, the client must log in again.
+
+Tokens are stateless and remain valid until they expire, so choose the `expiresIn` of the refresh token based on how long a session should last without logging in again.
 
 ### Errors
 
