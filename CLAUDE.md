@@ -66,9 +66,11 @@ APIs and libraries follow distinct structural conventions documented in `libs/RE
 
 ### Ordering
 
-- Alphabetize keys, properties, and named imports with no exceptions for importance beyond the one below, and re-check siblings when adding one; a single rule avoids debates and keeps diffs predictable.
+- Alphabetize keys, properties, and named imports with no exceptions for importance beyond the ones below, and re-check siblings when adding one; a single rule avoids debates and keeps diffs predictable.
+- List class methods by visibility (public, protected, then private), each group alphabetized; readers meet the public contract before its helpers.
 - List type aliases before interfaces in type files, each group alphabetized; readers meet the simple types before the shapes built on them.
-- Order HTTP status code constants by their number, the only exception to alphabetizing; readers scan them by code, not by name.
+- Order HTTP status code constants by their number, an exception to alphabetizing; readers scan them by code, not by name.
+- Order the logger service methods by severity, from trace to fatal, an exception to alphabetizing; readers scan them by level, not by name.
 
 ### Packages
 
