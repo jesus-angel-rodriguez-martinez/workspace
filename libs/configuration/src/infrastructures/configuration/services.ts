@@ -47,27 +47,16 @@ export class ConfigurationService<C extends Configuration> extends AbstractConfi
     return result.data as ResolvedConfiguration<C>;
   }
 
-  /**
-   * Creates the schema that parses a raw value to a boolean, accepting only `"true"` and `"false"`.
-   */
   private createBooleanSchema(): z.ZodType<boolean, string> {
     return this.createStringSchema().pipe(
       z.stringbool({ case: 'sensitive', falsy: ['false'], truthy: ['true'] })
     );
   }
 
-  /**
-   * Creates the schema that parses a raw value to a finite number.
-   */
   private createNumberSchema(): z.ZodType<number, string> {
     return this.createStringSchema().pipe(z.coerce.number());
   }
 
-  /**
-   * Creates the schema for a single configuration value, based on its declared type and whether it is required.
-   *
-   * @throws {UnsupportedPrimitiveError} When the declared type is not supported.
-   */
   private createSchema(key: string, value: IConfigurationValue): z.ZodType {
     const { required, type } = value;
 
@@ -91,23 +80,10 @@ export class ConfigurationService<C extends Configuration> extends AbstractConfi
     return required ? schema : schema.optional();
   }
 
-  /**
-   * Creates the schema that trims a raw value and rejects it when empty.
-   */
   private createStringSchema(): z.ZodType<string, string> {
     return z.string().trim().min(1);
   }
 
-  /**
-   * Maps a Zod issue to its configuration error.
-   *
-   * Every schema starts with the string schema, and each stage aborts the pipe on failure,
-   * so each issue code identifies a single failure:
-   * - `invalid_type` expecting a string: the value is not defined in the environment.
-   * - `too_small`: the value is empty or contains only whitespace.
-   * - `invalid_value`: the value is neither `"true"` nor `"false"`.
-   * - `invalid_type` expecting a number: the value is not a finite number.
-   */
   private toError(issue: z.core.$ZodIssue): IKernelError {
     const key = String(issue.path[0]);
 
