@@ -29,9 +29,11 @@ export class CryptographyValidator extends AbstractCryptographyValidator {
     ) {
       errors.push(new CryptographyIterationsOutOfRangeError(iterations));
     }
+
     if (keyLength !== CRYPTOGRAPHY_RULES.key.LENGTH) {
       errors.push(new InvalidCryptographyKeyLengthError());
     }
+
     if (!Number.isInteger(saltLength)) {
       errors.push(new CryptographySaltLengthInvalidTypeError());
     } else if (
