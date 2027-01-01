@@ -5,6 +5,7 @@ import {
   type DiagnosticLoggerLevel,
   type ILoggerServiceInitConfiguration,
   LoggerAlreadyInitializedError,
+  LoggerInitializationError,
   LoggerNotInitializedError
 } from '@domains/logger';
 import { type LoggerOptions } from 'pino';
@@ -39,10 +40,10 @@ const criticalLevelMocks = {
   warn: warnMock
 } satisfies Record<CriticalLoggerLevel, jest.Mock>;
 
-const stdTimeFunctionsMock = jest.fn();
+const isoTimeMock = jest.fn();
 jest.unstable_mockModule('pino', () => ({
   default: defaultMock,
-  stdTimeFunctions: stdTimeFunctionsMock
+  stdTimeFunctions: { isoTime: isoTimeMock }
 }));
 
 const configuration: ILoggerServiceInitConfiguration = {
@@ -54,105 +55,163 @@ const configuration: ILoggerServiceInitConfiguration = {
 const { LoggerService } = await import('@infrastructures/logger');
 
 describe('LoggerService', () => {
-  describe('when not initialized', () => {
-    beforeEach(() => {
+  let loggerService: AbstractLoggerService;
+
+  beforeEach(() => {
+    LoggerService.close();
+    LoggerService.init(configuration);
+
+    loggerService = new LoggerService();
+
+    jest.clearAllMocks();
+  });
+
+  describe('constructor', () => {
+    it('throws a LoggerNotInitializedError when the logger is not initialized', () => {
       LoggerService.close();
 
-      jest.clearAllMocks();
-    });
-
-    it('throws LoggerNotInitializedError when a logger is instantiated', () => {
       expect(() => new LoggerService()).toThrow(LoggerNotInitializedError);
-    });
-
-    it('initializes the logger without throwing', () => {
-      expect(() => LoggerService.init(configuration)).not.toThrow();
     });
   });
 
-  describe('when initialized', () => {
-    let loggerService: AbstractLoggerService;
-
-    beforeEach(() => {
-      LoggerService.close();
-      LoggerService.init(configuration);
-
-      loggerService = new LoggerService();
-
-      jest.clearAllMocks();
-    });
-
-    it('throws LoggerAlreadyInitializedError when init is called again', () => {
-      expect(() => LoggerService.init(configuration)).toThrow(LoggerAlreadyInitializedError);
-    });
-
-    it('throws LoggerNotInitializedError when logging after the logger is closed', () => {
+  describe('close', () => {
+    it('throws a LoggerNotInitializedError when logging after the logger is closed', () => {
       LoggerService.close();
 
       expect(() => loggerService.info('message')).toThrow(LoggerNotInitializedError);
     });
 
-    describe('diagnostic levels', () => {
-      diagnosticLoggerLevels.forEach((level) => {
-        const message = `logging ${level}`;
-        const mock = diagnosticLevelMocks[level];
+    it('allows the logger to be initialized again', () => {
+      LoggerService.close();
 
-        it(`logs a "${level}" message with an empty context when none is provided`, () => {
-          loggerService[level](message);
+      expect(() => LoggerService.init(configuration)).not.toThrow();
+    });
+  });
 
-          expect(mock).toHaveBeenCalledTimes(1);
-          expect(mock).toHaveBeenCalledWith({}, `logging ${level}`);
-        });
+  describe('init', () => {
+    it('throws a LoggerAlreadyInitializedError when the logger is already initialized', () => {
+      expect(() => LoggerService.init(configuration)).toThrow(LoggerAlreadyInitializedError);
+    });
 
-        it(`logs a "${level}" message with the provided data context`, () => {
-          const context = { id: 1 };
+    it('throws a LoggerInitializationError with the original cause when the logger cannot be created', () => {
+      const cause = new Error('fake failure');
+      defaultMock.mockImplementationOnce(() => {
+        throw cause;
+      });
 
-          loggerService[level](message, context);
+      LoggerService.close();
 
-          expect(mock).toHaveBeenCalledTimes(1);
-          expect(mock).toHaveBeenCalledWith({ id: 1 }, `logging ${level}`);
-        });
+      expect(() => LoggerService.init(configuration)).toThrow(
+        expect.objectContaining({ cause, name: LoggerInitializationError.name })
+      );
+    });
 
-        it(`logs a "${level}" message with the provided error context`, () => {
-          const error = new Error(message);
+    it('can be retried after a failed initialization', () => {
+      defaultMock.mockImplementationOnce(() => {
+        throw new Error();
+      });
 
-          loggerService[level](message, { error });
+      LoggerService.close();
 
-          expect(mock).toHaveBeenCalledTimes(1);
-          expect(mock).toHaveBeenCalledWith({ error }, `logging ${level}`);
+      expect(() => LoggerService.init(configuration)).toThrow(LoggerInitializationError);
+      expect(() => LoggerService.init(configuration)).not.toThrow();
+    });
+
+    describe('prettify', () => {
+      const loggerOptions = {
+        base: {},
+        errorKey: 'error',
+        level: configuration.level,
+        name: configuration.name,
+        timestamp: isoTimeMock
+      };
+
+      it('creates the logger without a transport when disabled', () => {
+        LoggerService.close();
+        LoggerService.init({ ...configuration, prettify: false });
+
+        expect(defaultMock).toHaveBeenCalledTimes(1);
+        expect(defaultMock).toHaveBeenCalledWith(loggerOptions);
+      });
+
+      it('creates the logger with the pretty transport when enabled', () => {
+        LoggerService.close();
+        LoggerService.init({ ...configuration, prettify: true });
+
+        expect(defaultMock).toHaveBeenCalledTimes(1);
+        expect(defaultMock).toHaveBeenCalledWith({
+          ...loggerOptions,
+          transport: {
+            options: {
+              translateTime: 'yyyy-mm-dd HH:MM:ss'
+            },
+            target: 'pino-pretty'
+          }
         });
       });
     });
+  });
 
-    describe('critical levels', () => {
-      criticalLoggerLevels.forEach((level) => {
-        const message = `logging ${level}`;
-        const mock = criticalLevelMocks[level];
+  describe('diagnostic levels', () => {
+    diagnosticLoggerLevels.forEach((level) => {
+      const message = `logging ${level}`;
+      const mock = diagnosticLevelMocks[level];
 
-        it(`logs a "${level}" message with an empty context when none is provided`, () => {
-          loggerService[level](message);
+      it(`logs a "${level}" message with an empty context when none is provided`, () => {
+        loggerService[level](message);
 
-          expect(mock).toHaveBeenCalledTimes(1);
-          expect(mock).toHaveBeenCalledWith({}, `logging ${level}`);
-        });
+        expect(mock).toHaveBeenCalledTimes(1);
+        expect(mock).toHaveBeenCalledWith({}, `logging ${level}`);
+      });
 
-        it(`logs a "${level}" message with the provided data context`, () => {
-          const context = { id: 1 };
+      it(`logs a "${level}" message with the provided data context`, () => {
+        const context = { id: 1 };
 
-          loggerService[level](message, context);
+        loggerService[level](message, context);
 
-          expect(mock).toHaveBeenCalledTimes(1);
-          expect(mock).toHaveBeenCalledWith({ id: 1 }, `logging ${level}`);
-        });
+        expect(mock).toHaveBeenCalledTimes(1);
+        expect(mock).toHaveBeenCalledWith({ id: 1 }, `logging ${level}`);
+      });
 
-        it(`logs a "${level}" message with the provided error context`, () => {
-          const error = new Error(message);
+      it(`logs a "${level}" message with the provided error context`, () => {
+        const error = new Error(message);
 
-          loggerService[level](message, { error });
+        loggerService[level](message, { error });
 
-          expect(mock).toHaveBeenCalledTimes(1);
-          expect(mock).toHaveBeenCalledWith({ error }, `logging ${level}`);
-        });
+        expect(mock).toHaveBeenCalledTimes(1);
+        expect(mock).toHaveBeenCalledWith({ error }, `logging ${level}`);
+      });
+    });
+  });
+
+  describe('critical levels', () => {
+    criticalLoggerLevels.forEach((level) => {
+      const message = `logging ${level}`;
+      const mock = criticalLevelMocks[level];
+
+      it(`logs a "${level}" message with an empty context when none is provided`, () => {
+        loggerService[level](message);
+
+        expect(mock).toHaveBeenCalledTimes(1);
+        expect(mock).toHaveBeenCalledWith({}, `logging ${level}`);
+      });
+
+      it(`logs a "${level}" message with the provided data context`, () => {
+        const context = { id: 1 };
+
+        loggerService[level](message, context);
+
+        expect(mock).toHaveBeenCalledTimes(1);
+        expect(mock).toHaveBeenCalledWith({ id: 1 }, `logging ${level}`);
+      });
+
+      it(`logs a "${level}" message with the provided error context`, () => {
+        const error = new Error(message);
+
+        loggerService[level](message, { error });
+
+        expect(mock).toHaveBeenCalledTimes(1);
+        expect(mock).toHaveBeenCalledWith({ error }, `logging ${level}`);
       });
     });
   });

@@ -40,8 +40,8 @@ const error = new Error('...');
 const message = '...';
 
 const context = {
-  error,
-  data
+  data,
+  error
 } satisfies LoggerContext;
 
 /* Diagnostic levels. */
@@ -68,7 +68,8 @@ LoggerService.close();
 ### Errors
 
 - `LoggerAlreadyInitializedError`: Thrown when `LoggerService.init()` is called more than once.
-- `LoggerNotInitializedError`: Thrown when a `LoggerService` instance is created before `LoggerService.init()` is called, or when logging after `LoggerService.close()`.
+- `LoggerInitializationError`: Thrown when `LoggerService.init()` cannot create the logger, such as when the level is unknown.
+- `LoggerNotInitializedError`: Thrown when a `LoggerService` instance is created before `LoggerService.init()` or after `LoggerService.close()`, or when logging after `LoggerService.close()`.
 
 ## 🧪 Testing
 

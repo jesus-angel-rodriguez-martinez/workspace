@@ -4,6 +4,7 @@ import {
   type ILoggerServiceInitConfiguration,
   LoggerAlreadyInitializedError,
   type LoggerContext,
+  LoggerInitializationError,
   type LoggerLevel,
   LoggerNotInitializedError
 } from '@domains/logger';
@@ -11,9 +12,6 @@ import {
 export class LoggerService extends AbstractLoggerService {
   protected static rootLogger: Logger | undefined;
 
-  /**
-   * @throws {LoggerNotInitializedError} When the logger has not been initialized.
-   */
   public constructor() {
     if (!LoggerService.rootLogger) {
       throw new LoggerNotInitializedError();
@@ -25,38 +23,35 @@ export class LoggerService extends AbstractLoggerService {
     LoggerService.rootLogger = undefined;
   }
 
-  /**
-   * Initializes the root logger shared by every logger service.
-   *
-   * @param configuration - The logger configuration.
-   *
-   * @throws {LoggerAlreadyInitializedError} When the logger is already initialized.
-   */
   public static init(configuration: ILoggerServiceInitConfiguration): void {
     if (LoggerService.rootLogger) {
       throw new LoggerAlreadyInitializedError();
     }
 
-    const { level, name, prettify } = configuration;
+    try {
+      const { level, name, prettify } = configuration;
 
-    const loggerOptions: LoggerOptions = {
-      base: {},
-      errorKey: 'error',
-      level,
-      name,
-      timestamp: stdTimeFunctions.isoTime
-    };
-
-    if (prettify) {
-      loggerOptions.transport = {
-        options: {
-          translateTime: 'yyyy-mm-dd HH:MM:ss'
-        },
-        target: 'pino-pretty'
+      const loggerOptions: LoggerOptions = {
+        base: {},
+        errorKey: 'error',
+        level,
+        name,
+        timestamp: stdTimeFunctions.isoTime
       };
-    }
 
-    LoggerService.rootLogger = pino(loggerOptions);
+      if (prettify) {
+        loggerOptions.transport = {
+          options: {
+            translateTime: 'yyyy-mm-dd HH:MM:ss'
+          },
+          target: 'pino-pretty'
+        };
+      }
+
+      LoggerService.rootLogger = pino(loggerOptions);
+    } catch (error) {
+      throw new LoggerInitializationError({ cause: error });
+    }
   }
 
   public trace(message: string, context?: LoggerContext): void {
