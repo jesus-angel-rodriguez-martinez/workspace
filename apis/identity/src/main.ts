@@ -1,6 +1,6 @@
 import { AuthenticationApp } from '@domains/authentication';
 import { type IUserUnitOfWorkRepositories, UserApp } from '@domains/user';
-import { ApiModule } from '@infrastructures/api';
+import { API_RULES, ApiModule } from '@infrastructures/api';
 import {
   AUTHENTICATION_API_ERROR_MAPPINGS,
   AuthenticationResponseMapper,
@@ -28,6 +28,7 @@ import {
 import { type AbstractLoggerService, LoggerService } from '@libs/logger';
 import { CryptographyService, CryptographyValidator, TokenService, TokenValidator } from '@libs/security';
 import { NestFactory } from '@nestjs/core';
+import { type NestExpressApplication } from '@nestjs/platform-express';
 
 let database: IDatabase | undefined;
 let loggerService: AbstractLoggerService | undefined;
@@ -199,10 +200,14 @@ const init = async () => {
     const apiInterceptor = new ApiInterceptor();
 
     const entryModule = ApiModule.forRoot(authenticationApp, authenticationResponseMapper);
-    const api = await NestFactory.create(entryModule, {
+    const api = await NestFactory.create<NestExpressApplication>(entryModule, {
       bufferLogs: true,
       logger: apiLoggerService
     });
+
+    const { MAX_SIZE } = API_RULES.body;
+    api.useBodyParser('json', { limit: MAX_SIZE });
+    api.useBodyParser('urlencoded', { extended: true, limit: MAX_SIZE });
 
     api.useGlobalFilters(apiExceptionFilter);
     api.useGlobalInterceptors(apiInterceptor);

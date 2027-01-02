@@ -18,11 +18,19 @@ export class ApiLoggerService extends AbstractApiLoggerService implements Logger
     this.loggerService.debug(message);
   }
 
-  public error(message: string): void {
+  public error(message: Error | string): void {
+    if (message instanceof Error) {
+      this.loggerService.error('Framework failure.', { error: message });
+      return;
+    }
     this.loggerService.error(message);
   }
 
-  public fatal(message: string): void {
+  public fatal(message: Error | string): void {
+    if (message instanceof Error) {
+      this.loggerService.fatal('Critical framework failure.', { error: message });
+      return;
+    }
     this.loggerService.fatal(message);
   }
 

@@ -188,6 +188,23 @@ export class GoneError extends ApiError {
 }
 
 /**
+ * Represents a 413 Payload Too Large error.
+ *
+ * This error should be thrown when the request body exceeds the size the server is willing to process.
+ */
+export class PayloadTooLargeError extends ApiError {
+  public constructor(options: IApiErrorOptions = {}) {
+    super({
+      cause: options.cause,
+      code: options.code || 'PAYLOAD_TOO_LARGE_ERROR',
+      detail: options.detail || 'The request body exceeds the maximum allowed size.',
+      status: `${STATUS_CODE.PAYLOAD_TOO_LARGE}`,
+      title: options.title || 'Payload too large'
+    });
+  }
+}
+
+/**
  * Represents a 415 Unsupported Media Type error.
  *
  * This error should be thrown when a request contains a media type that the server does not support.
