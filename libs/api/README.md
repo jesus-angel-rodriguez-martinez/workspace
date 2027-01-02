@@ -42,7 +42,16 @@ app.useGlobalFilters(apiExceptionFilter);
 app.useGlobalInterceptors(apiInterceptor);
 ```
 
-The filter catches both domain errors (`KernelError`, mapped via the `ApiMapper`) and API errors (`ApiError`, used as-is); unmapped and `null` mapped errors fall back to a generic `InternalServerError`, serialized as `{ errors: [...] }`. Successful responses are wrapped by the `ApiInterceptor` as `{ data: ... }`.
+The filter catches every error thrown while handling a request and serializes it as `{ errors: [...] }`:
+
+- `ApiError`: Used as-is.
+- `KernelError`: Mapped via the `ApiMapper`; unmapped and `null` mapped errors fall back to a generic `InternalServerError`.
+- HTTP errors raised by Nest or the body parser: Answered with the API error for their status code and its default text, never the original message. Status codes without an API error fall back to `BadRequestError` or `InternalServerError`.
+- Anything else: Answered with a generic `InternalServerError`, keeping the original as its cause.
+
+Throw an `ApiError` instead of a Nest `HttpException` when the client must receive a custom message.
+
+Successful responses are wrapped by the `ApiInterceptor` as `{ data: ... }`.
 
 Route Nest's own logs through your application logger (and silence its bootstrap noise) with the `ApiLoggerService` when creating the app:
 
@@ -57,6 +66,8 @@ const app = await NestFactory.create(AppModule, {
 });
 ```
 
+Errors that Nest reports directly, such as bootstrap failures, are logged under the `error` key so that their message and stack are preserved.
+
 ### Errors
 
 - `BadGatewayError`: Thrown when the server receives an invalid response from an upstream server. [502]
@@ -70,6 +81,7 @@ const app = await NestFactory.create(AppModule, {
 - `NotAcceptableError`: Thrown when the resource cannot produce a response matching the accepted content types. [406]
 - `NotFoundError`: Thrown when the requested resource could not be found. [404]
 - `NotImplementedError`: Thrown when the server does not support the functionality required to fulfill the request. [501]
+- `PayloadTooLargeError`: Thrown when the request body exceeds the size the server is willing to process. [413]
 - `RequestTimeoutError`: Thrown when the server times out waiting for the request. [408]
 - `ServiceUnavailableError`: Thrown when the server is currently unable to handle the request. [503]
 - `TooManyRequestsError`: Thrown when the client has sent too many requests in a given amount of time. [429]
