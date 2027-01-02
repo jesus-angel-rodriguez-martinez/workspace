@@ -1,11 +1,10 @@
 import { type ApiError } from '@domains/api';
 import { type StatusCode } from '@domains/status-code';
-import { type KernelError } from '@libs/kernel';
 
 /**
- * Represents any error type that can be intercepted and processed by the API.
+ * Any constructor of an API error with a fixed HTTP status.
  */
-export type UnknownError = ApiError | KernelError;
+export type ApiErrorConstructor = new (options?: IApiErrorOptions) => ApiError;
 
 /**
  * Represents an error exposed by the API, with its HTTP status and client-facing details.
